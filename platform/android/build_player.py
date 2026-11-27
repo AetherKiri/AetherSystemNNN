@@ -80,7 +80,7 @@ def main():
         shutil.copyfile(manifest, stage / "AndroidManifest.xml")
         licenses = stage / "assets/licenses"
         licenses.mkdir(parents=True)
-        for source, name in ((ROOT / "LICENSE", "Emberfall-GPL-2.0-only.txt"),
+        for source, name in ((ROOT / "LICENSE", "Emberfall-GPL-3.0-or-later.txt"),
                              (ROOT / "core/third_party/zlib/LICENSE", "zlib.txt"),
                              (ROOT / "core/third_party/libpng/LICENSE", "libpng.txt"),
                              (codec / "source/COPYING.LGPLv2.1", "ffmpeg-lgpl-2.1.txt"),
@@ -88,17 +88,17 @@ def main():
             shutil.copyfile(source, licenses / name)
         (licenses / "emberfall-source.txt").write_text(
             "Copyright (c) 2026 PorisRora\n"
-            "Emberfall original code: GPL-2.0-only.\n"
-            "Source and build instructions: https://github.com/PorisRora/SystemNNN-Emberfall\n",
+            "Emberfall original code: GPL-3.0-or-later.\n"
+            "Source and build instructions: https://github.com/AetherKiri/AetherSystemNNN/tree/aether\n",
             encoding="utf-8")
         linked = "statically linked into libsystemnnn.so" if linkage == "static" else "dynamically linked"
-        relinking = ("Static relinking: https://github.com/PorisRora/SystemNNN-Emberfall/blob/main/platform/android/tyn/README.md\n"
+        relinking = ("Static relinking: https://github.com/AetherKiri/AetherSystemNNN/blob/aether/platform/android/tyn/README.md\n"
                      if linkage == "static" else "")
         (licenses / "ffmpeg-source.txt").write_text(
             f"FFmpeg {MOVIE_CODEC_VERSION} (LGPL 2.1 or later) is {linked}.\n"
             f"Unmodified source: https://codeload.github.com/FFmpeg/FFmpeg/tar.gz/refs/tags/n{MOVIE_CODEC_VERSION}\n"
             "Build options: platform/android/build_movie_codec.sh (also packaged as ffmpeg-build.sh).\n"
-            "Emberfall build instructions: https://github.com/PorisRora/SystemNNN-Emberfall/blob/main/platform/android/BUILDING.md\n"
+            "Emberfall build instructions: https://github.com/AetherKiri/AetherSystemNNN/blob/aether/platform/android/BUILDING.md\n"
             + relinking, encoding="utf-8")
         shutil.copyfile(ANDROID / "build_movie_codec.sh", licenses / "ffmpeg-build.sh")
         for source in ("stb_vorbis.c", "stb_image.h"):
