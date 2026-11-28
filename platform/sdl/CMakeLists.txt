@@ -7,7 +7,7 @@ endif()
 find_package(SDL2 CONFIG REQUIRED)
 find_package(SDL2_ttf CONFIG REQUIRED)
 find_package(Iconv REQUIRED)
-add_library(emberfall-sdl STATIC src/presentation.cpp src/text.cpp)
+add_library(emberfall-sdl STATIC src/presentation.cpp src/settings.cpp src/text.cpp)
 target_compile_features(emberfall-sdl PUBLIC cxx_std_17)
 target_include_directories(emberfall-sdl PUBLIC include)
 target_link_libraries(emberfall-sdl PUBLIC emberfall-scene

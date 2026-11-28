@@ -12,6 +12,8 @@ using Surface = emberfall::render::Surface;
 using Rect = emberfall::render::Rect;
 using Config = nnn::game_config::NameListSetup;
 
+std::shared_ptr<const render::Texture> SystemTexture(GameSession &game, std::string name);
+
 struct Button {
     Rect bounds{};
     std::string text;
@@ -35,6 +37,9 @@ public:
     std::vector<Button> TitleButtons(GameSession &game, bool has_saves);
     std::vector<Button> Rows(const std::vector<std::string> &labels, unsigned width, unsigned height) const;
     void PaintButtons(Surface &surface, const std::vector<Button> &buttons, int selection);
+    void Label(Surface &surface, const std::string &value, int x, int y, int size, SDL_Color color);
+    const Config &WindowConfig() const { return window_; }
+    std::shared_ptr<const render::Texture> WindowTexture(GameSession &game, bool name, int script = 0, int font = 0) const;
     const GameText text;
 
 private:
@@ -46,7 +51,7 @@ private:
     TTF_Font *font_ = nullptr;
     emberfall::scene::StoryCompositor compositor_;
     std::optional<emberfall::scene::PlaneKey> plane_key_;
-    void Text(SDL_Surface *target, const std::string &value, int x, int y, int size, int wrap);
+    void Text(SDL_Surface *target, const std::string &value, int x, int y, int size, int wrap, SDL_Color color = {255,255,255,255});
     void UpdatePlane(GameSession &game, const emberfall::scene::PlaneKey &key, uint32_t elapsed);
     std::string body_;
     std::vector<size_t> glyph_ends_;

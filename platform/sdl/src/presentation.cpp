@@ -18,13 +18,6 @@ Bitmap Wrap(void *pixels, int w, int h, bool rgba) {
     return bitmap;
 }
 
-std::shared_ptr<const gfx::Texture> UiArt(GameSession &game, std::string name) {
-    if (name.empty()) return {};
-    if (name.find_first_of("/\\") == std::string::npos) name = "sys/" + name;
-    try { return game.ui_texture(name); }
-    catch (const std::runtime_error &) { return {}; } // Optional UI assets have text fallbacks.
-}
-
 void BlitPlane(SDL_Surface *dst, const gfx::Texture &texture, int x, int y, int opacity) {
     const auto &pixels = texture.pixels;
     if (pixels.rgba.empty()) return;
@@ -40,9 +33,16 @@ std::string Field(const Config &config, const std::string &key, std::string_view
 }
 } // namespace
 
+std::shared_ptr<const gfx::Texture> SystemTexture(GameSession &game, std::string name) {
+    if (name.empty()) return {};
+    if (name.find_first_of("/\\") == std::string::npos) name = "sys/" + name;
+    try { return game.ui_texture(name); }
+    catch (const std::runtime_error &) { return {}; } // Optional UI assets have text fallbacks.
+}
+
 Presentation::Presentation(const std::filesystem::path &root, const std::string &font)
     : text(root), title_(nnn::game_config::read(root, "init", "title.xtx")),
-      window_(nnn::game_config::read(root, "init", "messageWindow.xtx")),
+      window_(Config::menu(nnn::game_config::read(root, "init", "messageWindow.xtx"))),
       print_(nnn::game_config::read(root, "init", "printmessage.xtx")) {
     if (TTF_Init() < 0) throw std::runtime_error(TTF_GetError());
     font_ = TTF_OpenFont(font.c_str(), 24);
@@ -59,13 +59,20 @@ Presentation::~Presentation() {
     TTF_Quit();
 }
 
-void Presentation::Text(SDL_Surface *target, const std::string &value, int x, int y, int size, int wrap) {
+void Presentation::Text(SDL_Surface *target, const std::string &value, int x, int y, int size, int wrap, SDL_Color color) {
     if (value.empty() || wrap <= 0) return;
     if (TTF_SetFontSize(font_, std::clamp(size, 10, 100)) < 0) throw std::runtime_error(TTF_GetError());
-    Bitmap bitmap(TTF_RenderUTF8_Blended_Wrapped(font_, value.c_str(), {255,255,255,255}, wrap), SDL_FreeSurface);
+    Bitmap bitmap(TTF_RenderUTF8_Blended_Wrapped(font_, value.c_str(), color, wrap), SDL_FreeSurface);
     if (!bitmap) throw std::runtime_error(TTF_GetError());
     SDL_Rect dst{x,y,0,0};
     SDL_BlitSurface(bitmap.get(), nullptr, target, &dst);
+}
+
+void Presentation::Label(Surface &surface, const std::string &value, int x, int y, int size, SDL_Color color) {
+    auto target = Wrap(surface.rgb.data(), surface.width, surface.height, false);
+    const int wrap = int(surface.width) - x;
+    Text(target.get(), value, x+1, y+1, size, wrap, {0,0,0,255});
+    Text(target.get(), value, x, y, size, wrap, color);
 }
 
 void Presentation::StartTitle(GameSession &game) {
@@ -74,7 +81,7 @@ void Presentation::StartTitle(GameSession &game) {
     game.start_ui_background(title_script_, int(nnn::RuntimeMode::Title));
     if (!title_script_.empty()) game.step_ui_background({}, title_loop_);
     else {
-        title_image_ = UiArt(game, Field(title_, "filenameBG", "title_bg"));
+        title_image_ = SystemTexture(game, Field(title_, "filenameBG", "title_bg"));
         title_surface_ = game.surface();
         if (title_image_) gfx::paint_texture(title_surface_, *title_image_,
             {0, 0, title_image_->canvas_width, title_image_->canvas_height}, {0, 0});
@@ -115,7 +122,7 @@ std::vector<Button> Presentation::TitleButtons(GameSession &game, bool has_saves
         if (skinned) {
             button.bounds = {x, y, w, h};
             button.normal = {sx, sy}; button.selected = {hx, hy};
-            button.art = UiArt(game, name);
+            button.art = SystemTexture(game, name);
         }
         button.enabled = title_.integer(key + "EnableFlag", 1) != 0 && (i != 1 || !title_.integer("noSaveDataToMaskMenu", 0) || has_saves);
         if (title_.integer(key + "ExistFlag", 1) == 0) { button.bounds = {}; button.enabled = false; }
@@ -163,6 +170,20 @@ void Presentation::ResetStory() {
     plane_key_.reset();
 }
 
+std::shared_ptr<const gfx::Texture> Presentation::WindowTexture(GameSession &game, bool name, int script, int font) const {
+    const int variants = std::clamp(window_.integer("windowNumberConfig", 1), 1, 16);
+    const int scripts = std::clamp(window_.integer("windowNumberScript", 1), 1, 16);
+    const int fonts = std::clamp(window_.integer("windowNumberFontSizeType", 1), 1, 256 / (variants * scripts));
+    const int variant = std::clamp(game.runtime()->message_window(), 0, variants - 1) + 1;
+    script = std::clamp(script, 0, scripts - 1) + 1;
+    font = std::clamp(font, 0, fonts - 1);
+    const std::string prefix = name ? "filenameNameWindow" : "filenameWindow";
+    std::string key = prefix + std::to_string(scripts > 1 ? script : variant);
+    if (scripts > 1 && variants > 1) key += "_" + std::to_string(variant);
+    if (font > 0) key += "_Font" + std::to_string(font);
+    return SystemTexture(game, Field(window_, key, Field(window_, prefix, name ? "ta_namewin" : "ta_meswin")));
+}
+
 void Presentation::UpdatePlane(GameSession &game, const emberfall::scene::PlaneKey &key, uint32_t elapsed) {
     const auto &d = game.state().dialogue;
     const auto cfg = game.shared_config_snapshot();
@@ -192,8 +213,7 @@ void Presentation::UpdatePlane(GameSession &game, const emberfall::scene::PlaneK
     const int w = cfg.screen_width, h = cfg.screen_height;
     std::vector<uint8_t> plane(size_t(w) * h * 4);
     auto target = Wrap(plane.data(), w, h, true);
-    const auto type = std::to_string(std::clamp(d.window_type + 1, 1, 64));
-    const auto window = UiArt(game, Field(window_, "filenameWindow" + type, Field(window_, "filenameWindow", "messagewindow")));
+    const auto window = WindowTexture(game, false, d.window_type, d.font_type);
     const bool is_long = d.layout_command == 0x22220002 || game.draw_message() == emberfall::scene::DrawMessage::LongBackground;
     if (window && d.window_visible && !is_long) {
         BlitPlane(target.get(), *window, window_.integer("printX", 0), window_.integer("printY", 0), cfg.window_opacity_percent);
@@ -219,6 +239,7 @@ void Presentation::UpdatePlane(GameSession &game, const emberfall::scene::PlaneK
 }
 
 void Presentation::Story(GameSession &game, uint32_t elapsed, bool force, const std::function<void(const Surface &)> &submit) {
+    if (force) plane_key_.reset(); // Settings can change the window on the current dialogue line.
     if (game.needs_message_plane()) UpdatePlane(game, game.expected_plane_key(), elapsed);
     else plane_key_.reset();
     compositor_.present(game, force, true, [&](const Surface &surface) { submit(surface); return true; });

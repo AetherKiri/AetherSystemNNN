@@ -67,6 +67,28 @@ public:
         while (read_name_row(text,cursor,pair))
             fields_.emplace(ascii_lower(std::string(pair[0])),std::string(pair[1]));
     }
+    // Menu setup files store one key per line. Text samples and CP932 tunnel
+    // pairs must survive intact, including spaces or commas inside the value.
+    static NameListSetup menu(std::string_view text) {
+        NameListSetup result({});
+        while (!text.empty()) {
+            const auto end=text.find_first_of("\r\n");
+            auto line=text.substr(0,end);
+            text=end==text.npos ? std::string_view{} : text.substr(end+1);
+            const auto start=line.find_first_not_of(" \t");
+            if (start==line.npos) continue;
+            line.remove_prefix(start);
+            const auto split=line.find_first_of(" \t");
+            if (split==line.npos) continue;
+            const auto key=line.substr(0,split);
+            if (key.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_")!=key.npos) continue;
+            const auto first=line.find_first_not_of(" \t",split);
+            if (first==line.npos) continue;
+            const auto last=line.find_last_not_of(" \t");
+            result.fields_.emplace(ascii_lower(std::string(key)),line.substr(first,last-first+1));
+        }
+        return result;
+    }
     std::optional<std::string_view> field(std::string key) const {
         const auto it=fields_.find(ascii_lower(std::move(key)));
         if (it==fields_.end()) return {};
