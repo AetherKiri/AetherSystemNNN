@@ -180,6 +180,7 @@ public:
     std::vector<int> place_characters() const; // Matches places(); zero means no character art.
     nnn::RuntimeMode place_mode() const; // Nothing when no place selection is pending.
     const std::deque<BacklogEntry>& backlog() const;
+    std::vector<std::string> unlocked_pictures() const;
     void seed_legacy_replay_variables();
     void capture_backlog_jump(unsigned journal_cursor);
     BacklogJump backlog_jump(std::uint64_t id) const;

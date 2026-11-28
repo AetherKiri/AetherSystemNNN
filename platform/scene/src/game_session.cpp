@@ -6030,6 +6030,35 @@ void GameSession::restore_snapshot(const nnn::snapshot::Bytes& bytes,const std::
     data_->load_snapshot(in,verify,keep_music_position,false,migrate_legacy_system_variables,restart_music);
     data_->clear_jumps();
 }
+std::vector<std::string> GameSession::unlocked_pictures() const {
+    std::vector<std::string> pictures;
+    std::vector<std::string> names;
+    unsigned last_group=UINT32_MAX;
+    for (const auto key:runtime()->snapshot_gallery()) {
+        if ((key>>28U)!=static_cast<unsigned>(nnn::GalleryKind::Cg)) continue;
+        const auto group=(key>>16U)&0xfffU,index=key&0xffffU;
+        if (group!=last_group) {
+            const auto number=std::to_string(group+1);
+            names=pc_list(nnn::game_config::read(runtime()->root(),"spt",
+                std::string("cglist")+(number.size()==1?"0":"")+number+".xtx"),true);
+            last_group=group;
+        }
+        if (index>=names.size()) continue;
+        auto name=names[index];
+        auto pos=name.find_first_not_of("*@!");
+        if (pos==std::string::npos) continue;
+        if (name[pos]=='#') {
+            auto slash=name.find('/',pos+1);
+            if (slash!=std::string::npos) pos=slash+1;
+        }
+        if (pos<name.size() && name[pos]=='[') {
+            auto close=name.find(']',pos+1);
+            if (close!=std::string::npos) pos=close+1;
+        }
+        if (pos<name.size()) pictures.push_back(name.substr(pos));
+    }
+    return pictures;
+}
 const std::deque<BacklogEntry>& GameSession::backlog() const { return data_->backlog; }
 void GameSession::seed_legacy_replay_variables() { data_->shared_runtime->set_system_variables(data_->legacy_system_seed); }
 void GameSession::capture_backlog_jump(unsigned cursor) { data_->capture_jump(cursor); }
