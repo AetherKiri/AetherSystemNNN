@@ -37,6 +37,7 @@ import java.util.Set;
 public final class PlayerActivity extends Activity implements GameRunner.Listener {
     private static final String PREFIX="com.tyranor.runtime.extra.";
     private File game;
+    private File assetsFolder;
     private GameRunner runner;
     private FrameLayout root,stage;
     private TextureView screen;
@@ -165,6 +166,13 @@ public final class PlayerActivity extends Activity implements GameRunner.Listene
             File input=new File(path);
             if (!input.isAbsolute()) throw new IOException("TYN 传入的目录需要是绝对路径");
             game=input.getCanonicalFile();
+            String assetsPath=fromTyn?i.getStringExtra(PREFIX+"ASSET_FOLDER_PATH"):null;
+            if (assetsPath!=null) {
+                File assets=new File(assetsPath);
+                if (!assets.isAbsolute() || GameResourcePaths.file(assets,"spt","sys.spt")==null)
+                    throw new IOException("游戏资源目录无效");
+                assetsFolder=assets.getCanonicalFile();
+            }
         } catch (IOException e) { message("无法打开游戏",e.getMessage(),null,null); return; }
         inspectAccess();
     }
@@ -352,7 +360,8 @@ public final class PlayerActivity extends Activity implements GameRunner.Listene
         settings=PlayerSettings.read(preferences,userPreferences);
         dialoguePanel.settings(settings);
         preferences.registerOnSharedPreferenceChangeListener(settingsListener);
-        runner=new GameRunner(getApplicationContext(),game,legacySource,saves,getFilesDir(),preferences,userPreferences,settings,this);
+        runner=new GameRunner(getApplicationContext(),assetsFolder==null?game:assetsFolder,legacySource,saves,
+            getFilesDir(),preferences,userPreferences,settings,this);
         GameRunner surfaceOwner=runner;
         screen.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
             private Surface attached;
