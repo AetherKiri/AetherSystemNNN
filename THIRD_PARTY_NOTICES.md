@@ -4,6 +4,14 @@
 
 Copyright © 2026 PorisRora。Emberfall 自有代码按 GPL-2.0-only 提供，涵盖当前运行库所用的自有源码。第三方组件的许可见下表。 [GPL-2.0 许可证](LICENSE)
 
+## Aether 集成：授权记录与适用范围
+
+本分支上方的许可声明保持不变。以下是已公开的授权记录，不能替代最终授权，也不授予额外权利。
+
+- [Emberfall 上游讨论 #1](https://github.com/SIRENA-Core/SystemNNN-Emberfall/issues/1#issuecomment-6909365935) 以 `546d521` 为基线，讨论将 `core/`、`platform/render/`、`platform/scene/` 中约定的 Emberfall 自有源码及相关构建文件按 GPL-2.0-only 或 GPL-3.0-or-later 双许可，并另议官方 App Store / TestFlight 附加许可。双方在讨论中保留了最终文件清单和书面条款的确认步骤。
+- [集成快照 `a898430` 的声明](https://github.com/AetherKiri/AetherSystemNNN/blob/a89843050136b30f0f8b158537f59b1cee3ead7d/THIRD_PARTY_NOTICES.md#L3-L5) 记录了原作者对该分支中 Emberfall 自有代码的 GPL-3.0-or-later 授权。不据此推定其他提交、新增文件或第三方代码获得同样授权。
+- [Aether 1.2.4 的发行快照 `5eab9eb`](https://github.com/AetherKiri/AetherSystemNNN/blob/5eab9eb04c1ea4df8c090856efa171fdf1fdcd31/THIRD_PARTY_NOTICES.md#L3-L5) 仍记载 GPL-2.0-only。应将最终授权与实际构建的文件逐项对照，尤其是初始提案未纳入的 Android player / JNI、其依赖和各发行渠道。Apple 附加许可如已取得，也只在其书面范围内适用。适用的版权声明、第三方许可和对应源码义务不因本文改变。
+
 ## SystemNNN
 
 原版引擎由 tinyan 开发。Emberfall 的脚本行为、文件格式和 UI 参数参考了原版。全屏转场和图层碎裂共用 Emberfall 自行生成的默认网格。 [移植记录](core/PORTING.md) · [SystemNNN 上游仓库](https://github.com/tinyan/SystemNNN)
