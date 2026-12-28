@@ -68,11 +68,13 @@ def main():
     if not vcpkg:
         raise SystemExit("Set VCPKG_ROOT in the WSL environment to a bootstrapped vcpkg checkout")
     codec = prepare_movie_codec(wsl, ndk, linkage)
+    triplet = "arm64-android-emberfall"
     run(wsl + ["env", "ANDROID_NDK_HOME=" + ndk, "cmake", "-S", linux(PLAYER).as_posix(), "-B", linux(native).as_posix(),
                "-DCMAKE_TOOLCHAIN_FILE=" + vcpkg + "/scripts/buildsystems/vcpkg.cmake",
                "-DVCPKG_CHAINLOAD_TOOLCHAIN_FILE=" + ndk + "/build/cmake/android.toolchain.cmake",
                "-DVCPKG_MANIFEST_DIR=" + linux(ROOT / "core").as_posix(),
-               "-DVCPKG_TARGET_TRIPLET=arm64-android", "-DANDROID_ABI=arm64-v8a",
+               "-DVCPKG_OVERLAY_TRIPLETS=" + linux(ROOT / "core/triplets").as_posix(),
+               "-DVCPKG_TARGET_TRIPLET=" + triplet, "-DANDROID_ABI=arm64-v8a",
                "-DANDROID_PLATFORM=android-26", "-DANDROID_STL=c++_static", "-DCMAKE_BUILD_TYPE=Release",
                "-DMOVIE_CODEC_ROOT=" + linux(codec).as_posix(), "-DMOVIE_CODEC_LINKAGE=" + linkage])
     run(wsl + ["cmake", "--build", linux(native).as_posix(), "--parallel", "6", "--target", "systemnnn"])
@@ -86,7 +88,7 @@ def main():
         shutil.copyfile(manifest, stage / "AndroidManifest.xml")
         licenses = stage / "assets/licenses"
         licenses.mkdir(parents=True)
-        share = native / "vcpkg_installed/arm64-android/share"
+        share = native / "vcpkg_installed" / triplet / "share"
         for source, name in ((ROOT / "LICENSE", "Emberfall-GPL-2.0-only.txt"),
                              (share / "zlib/copyright", "zlib.txt"),
                              (share / "libpng/copyright", "libpng.txt"),

@@ -45,7 +45,7 @@ bash platform/android/build_movie_codec.sh "$ffmpeg_archive" "$SYSTEMNNN_NDK" "$
 export ANDROID_NDK_HOME="$SYSTEMNNN_NDK"
 cmake -S platform/android/player -B "$relink_dir/player" \
   -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" \
-  -DVCPKG_MANIFEST_DIR="$PWD/core" -DVCPKG_TARGET_TRIPLET=arm64-android \
+  -DVCPKG_MANIFEST_DIR="$PWD/core" -DVCPKG_OVERLAY_TRIPLETS="$PWD/core/triplets" -DVCPKG_TARGET_TRIPLET=arm64-android-emberfall \
   -DVCPKG_CHAINLOAD_TOOLCHAIN_FILE="$SYSTEMNNN_NDK/build/cmake/android.toolchain.cmake" \
   -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-26 -DANDROID_STL=c++_static \
   -DCMAKE_BUILD_TYPE=Release -DMOVIE_CODEC_ROOT="$relink_dir/ffmpeg" -DMOVIE_CODEC_LINKAGE=static
