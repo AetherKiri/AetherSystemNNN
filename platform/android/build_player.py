@@ -57,16 +57,24 @@ def main():
     bt = sdk / "build-tools/36.0.0"
     jar = sdk / "platforms/android-36/android.jar"
     java = java_home / "bin/java.exe"
-    native = OUTPUT / "native-arm64"
+    native = OUTPUT / "native-arm64-vcpkg"
     OUTPUT.mkdir(parents=True, exist_ok=True)
     wsl = ["wsl", "-d", os.getenv("SYSTEMNNN_WSL_DISTRO", "Ubuntu"), "--"]
     ndk = os.getenv("SYSTEMNNN_NDK")
     if not ndk:
         distro_home = subprocess.check_output(wsl + ["printenv", "HOME"], encoding="utf-8").strip()
         ndk = distro_home + "/.cache/systemnnn-m/toolchains/android-ndk-r28"
+    vcpkg = subprocess.run(wsl + ["printenv", "VCPKG_ROOT"], stdout=subprocess.PIPE, encoding="utf-8").stdout.strip()
+    if not vcpkg:
+        raise SystemExit("Set VCPKG_ROOT in the WSL environment to a bootstrapped vcpkg checkout")
     codec = prepare_movie_codec(wsl, ndk, linkage)
-    run(wsl + ["cmake", "-S", linux(PLAYER).as_posix(), "-B", linux(native).as_posix(),
-               "-DCMAKE_TOOLCHAIN_FILE=" + ndk + "/build/cmake/android.toolchain.cmake", "-DANDROID_ABI=arm64-v8a",
+    triplet = "arm64-android-emberfall"
+    run(wsl + ["env", "ANDROID_NDK_HOME=" + ndk, "cmake", "-S", linux(PLAYER).as_posix(), "-B", linux(native).as_posix(),
+               "-DCMAKE_TOOLCHAIN_FILE=" + vcpkg + "/scripts/buildsystems/vcpkg.cmake",
+               "-DVCPKG_CHAINLOAD_TOOLCHAIN_FILE=" + ndk + "/build/cmake/android.toolchain.cmake",
+               "-DVCPKG_MANIFEST_DIR=" + linux(ROOT / "core").as_posix(),
+               "-DVCPKG_OVERLAY_TRIPLETS=" + linux(ROOT / "core/triplets").as_posix(),
+               "-DVCPKG_TARGET_TRIPLET=" + triplet, "-DANDROID_ABI=arm64-v8a",
                "-DANDROID_PLATFORM=android-26", "-DANDROID_STL=c++_static", "-DCMAKE_BUILD_TYPE=Release",
                "-DMOVIE_CODEC_ROOT=" + linux(codec).as_posix(), "-DMOVIE_CODEC_LINKAGE=" + linkage])
     run(wsl + ["cmake", "--build", linux(native).as_posix(), "--parallel", "6", "--target", "systemnnn"])
@@ -80,9 +88,10 @@ def main():
         shutil.copyfile(manifest, stage / "AndroidManifest.xml")
         licenses = stage / "assets/licenses"
         licenses.mkdir(parents=True)
+        share = native / "vcpkg_installed" / triplet / "share"
         for source, name in ((ROOT / "LICENSE", "Emberfall-GPL-2.0-only.txt"),
-                             (ROOT / "core/third_party/zlib/LICENSE", "zlib.txt"),
-                             (ROOT / "core/third_party/libpng/LICENSE", "libpng.txt"),
+                             (share / "zlib/copyright", "zlib.txt"),
+                             (share / "libpng/copyright", "libpng.txt"),
                              (codec / "source/COPYING.LGPLv2.1", "ffmpeg-lgpl-2.1.txt"),
                              (ANDROID / "app/assets/licenses/VNTranslationTools-MIT.txt", "VNTranslationTools-MIT.txt")):
             shutil.copyfile(source, licenses / name)
@@ -102,7 +111,7 @@ def main():
             + relinking, encoding="utf-8")
         shutil.copyfile(ANDROID / "build_movie_codec.sh", licenses / "ffmpeg-build.sh")
         for source in ("stb_vorbis.c", "stb_image.h"):
-            decoder = ROOT / "core/third_party/stb" / source
+            decoder = share.parent / "include" / source
             terms = decoder.read_text(encoding="utf-8")
             (licenses / (decoder.stem + ".txt")).write_text(terms[terms.rindex("ALTERNATIVE A"):].removesuffix("*/\n"), encoding="utf-8")
         shutil.copytree(PLAYER / "java", stage / "java")

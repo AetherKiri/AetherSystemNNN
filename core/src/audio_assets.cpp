@@ -2,7 +2,7 @@
 #include "nnn/game_config.hpp"
 
 #define STB_VORBIS_HEADER_ONLY
-#include "../third_party/stb/stb_vorbis.c"
+#include <stb_vorbis.c>
 
 #include <algorithm>
 #include <array>

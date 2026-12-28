@@ -36,14 +36,17 @@ python platform/android/package_tyn.py --layout single
 
 ## 用修改过的 FFmpeg 重新链接单库
 
-在 Emberfall 源码仓库根目录用 Linux 或 WSL 运行以下命令。使用本地导出包时，先进入其中的 `source/` 并按上一节放置源码归档。将 `SYSTEMNNN_NDK` 指向 NDK r28 的目录，并将 `ffmpeg_archive` 指向完整的 FFmpeg 源码压缩包。保留源码归档的顶层目录结构。 [原版 FFmpeg n8.1.3 源码](https://codeload.github.com/FFmpeg/FFmpeg/tar.gz/refs/tags/n8.1.3)
+在 Emberfall 源码仓库根目录用 Linux 或 WSL 运行以下命令。使用本地导出包时，先进入其中的 `source/` 并按上一节放置源码归档。将 `VCPKG_ROOT` 指向已初始化的 vcpkg 目录，将 `SYSTEMNNN_NDK` 指向 NDK r28 的目录，并将 `ffmpeg_archive` 指向完整的 FFmpeg 源码压缩包。保留源码归档的顶层目录结构。 [原版 FFmpeg n8.1.3 源码](https://codeload.github.com/FFmpeg/FFmpeg/tar.gz/refs/tags/n8.1.3)
 
 ```bash
 ffmpeg_archive="$PWD/build/tyranor/ffmpeg-8.1.3-source.tar.gz"
 relink_dir=$(mktemp -d)
 bash platform/android/build_movie_codec.sh "$ffmpeg_archive" "$SYSTEMNNN_NDK" "$relink_dir/ffmpeg" static
+export ANDROID_NDK_HOME="$SYSTEMNNN_NDK"
 cmake -S platform/android/player -B "$relink_dir/player" \
-  -DCMAKE_TOOLCHAIN_FILE="$SYSTEMNNN_NDK/build/cmake/android.toolchain.cmake" \
+  -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" \
+  -DVCPKG_MANIFEST_DIR="$PWD/core" -DVCPKG_OVERLAY_TRIPLETS="$PWD/core/triplets" -DVCPKG_TARGET_TRIPLET=arm64-android-emberfall \
+  -DVCPKG_CHAINLOAD_TOOLCHAIN_FILE="$SYSTEMNNN_NDK/build/cmake/android.toolchain.cmake" \
   -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-26 -DANDROID_STL=c++_static \
   -DCMAKE_BUILD_TYPE=Release -DMOVIE_CODEC_ROOT="$relink_dir/ffmpeg" -DMOVIE_CODEC_LINKAGE=static
 cmake --build "$relink_dir/player" --parallel 6 --target systemnnn

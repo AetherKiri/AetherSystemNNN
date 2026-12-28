@@ -4,10 +4,10 @@ This directory provides the portable C and C++ libraries used by the game sessio
 
 ## Build from a checkout
 
-From the repository root on Linux or WSL, use CMake 3.16 or later with C11 and C++17 compilers. The tree includes zlib, libpng and the host test fixtures.
+From the repository root on Linux or WSL, use CMake 3.16 or later with C11 and C++17 compilers. Set `VCPKG_ROOT` to a bootstrapped vcpkg checkout. The core manifest installs zlib, libpng and stb. The JPEG test still uses libpng’s `pngbar.jpg` fixture.
 
 ```sh
-cmake -S platform/scene -B build/scene-host-debug -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
+cmake -S platform/scene -B build/scene-host-debug -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_MANIFEST_DIR="$PWD/core" -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
 cmake --build build/scene-host-debug --parallel 4
 ctest --test-dir build/scene-host-debug --output-on-failure
 ```
