@@ -5,7 +5,7 @@
 ## Android APK
 
 
-在 Windows 的仓库根目录构建 Android APK。需要 Python 3.9 或以上、JDK 17、Android SDK Platform 36、Build Tools 36.0.0 和 `curl.exe`。WSL 中需要 CMake、GNU Make、`flock`（util-linux）和 Linux 版 Android NDK r28。按安装位置填写以下路径。
+在 Windows 的仓库根目录构建 Android APK。需要 Python 3.9 或以上、JDK 17、Android SDK Platform 36、Build Tools 36.0.0 和 `curl.exe`。WSL 中需要 CMake、GNU Make、`flock`（util-linux）和 Linux 版 Android NDK r28。在 WSL 中安装并初始化 vcpkg，将 VCPKG_ROOT 环境变量指向其目录，确保 wsl printenv VCPKG_ROOT 能读取该路径。按安装位置填写以下路径。
 
 ```powershell
 $env:JAVA_HOME = 'C:\Java\jdk-17'
@@ -21,7 +21,7 @@ FFmpeg 解压完成后才会发布可复用的源码目录。升级旧构建缓�
 在 Linux 或 WSL 中构建主机工具和测试。
 
 ```sh
-cmake -S platform/scene -B build/scene-host-debug -DCMAKE_BUILD_TYPE=Debug
+cmake -S platform/scene -B build/scene-host-debug -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_MANIFEST_DIR="$PWD/core" -DCMAKE_BUILD_TYPE=Debug
 cmake --build build/scene-host-debug --parallel 4
 (cd build/scene-host-debug && ctest --output-on-failure)
 ```

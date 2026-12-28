@@ -540,8 +540,7 @@ int main() {
         failure(nnn::image::load_dwq(path.string()), ErrorCode::LimitExceeded);
     });
     tests.run("JPEG DWQ keeps RGB and composes an independent packed mask", [&] {
-        const auto core = std::filesystem::path(NNN_IMAGE_FIXTURE_DIR).parent_path().parent_path().parent_path();
-        const auto jpeg = read(core / "third_party/libpng/pngbar.jpg");
+        const auto jpeg = read(std::filesystem::path(NNN_IMAGE_FIXTURE_DIR).parent_path() / "pngbar.jpg");
         const auto color = nnn::image::decode_jpeg(jpeg.data(), jpeg.size());
         require(static_cast<bool>(color.status), "decode bundled baseline JPEG: " + color.status.detail);
         constexpr std::uint32_t width = 88U, height = 31U;

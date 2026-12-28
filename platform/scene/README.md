@@ -21,7 +21,7 @@ Current-message voice replay state survives the end of PCM playback. Its origina
 Build and run the desktop framebuffer capture from the repository root.
 
 ```sh
-cmake -S platform/scene -B build/scene-host-debug -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=OFF
+cmake -S platform/scene -B build/scene-host-debug -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_MANIFEST_DIR="$PWD/core" -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=OFF
 cmake --build build/scene-host-debug --parallel --target nnn-scene-player
 build/scene-host-debug/nnn-scene-player "/path/to/DeadEndAegis [zh]" --entry sys.spt --limit 85 --verify --capture 17 build/game-frames/deadendaegis-zh.png
 ```
